@@ -1,1 +1,7 @@
-
+Date,Particulars,Amount,Type
+2026-12-01,Opening Bank Balance,20000,Credit
+2026-12-02,Cash Deposited,5000,Credit
+2026-12-03,Cheque Issued,3000,Debit
+2026-12-04,Bank Charges,200,Debit
+2026-12-05,Interest Received,500,Credit
+2026-12-06,Customer Deposit,4000,Credit
