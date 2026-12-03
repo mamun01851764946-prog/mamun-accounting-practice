@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mamun Accounting Dashboard</title>
+<style>
+body{margin:0;background:#f1f5f9;font-family:Arial;color:#172033}
+header{background:#123c70;color:white;padding:25px}
+main{padding:16px;max-width:900px;margin:auto}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:white;padding:20px;border-radius:12px}
+h2{margin:10px 0}
+.green{color:green}.red{color:#dc3545}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:10px;border:1px solid #ddd;text-align:left}
+.tablebox{overflow-x:auto}
+button{padding:12px;background:#1769aa;color:white;border:0;border-radius:7px}
+</style>
+</head>
+<body>
+<header>
+<h2>📊 Mamun Accounting</h2>
+<p>Sales & Purchase Dashboard</p>
+</header>
+<main>
+<h3>Financial Overview</h3>
+<div class="cards">
+<div class="card">Total Sales<h2 id="sales">৳0</h2></div>
+<div class="card">Total Purchase<h2 id="purchase">৳0</h2></div>
+<div class="card">Transactions<h2 id="count">0</h2></div>
+<div class="card">Sales - Purchase<h2 id="balance">৳0</h2></div>
+</div>
+<h3>Sales & Purchase Register</h3>
+<button onclick="loadData()">Refresh Data</button>
+<p id="status">Loading...</p>
+<div class="tablebox">
+<table>
+<thead><tr>
+<th>Date</th><th>Invoice</th><th>Type</th>
+<th>Party</th><th>Description</th><th>Qty</th><th>Price</th><th>Total</th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</main>
+<script>
+async function loadData(){
+try{
+let r=await fetch('./sales-purchase-register.csv');
+if(!r.ok)throw Error();
+let lines=(await r.text()).trim().split(/\r?\n/);
+let data=lines.slice(1).map(l=>l.split(','));
+let sales=0,purchase=0;
+document.getElementById('rows').innerHTML=data.map(c=>{
+let amount=Number(c[7]);
+if(c[2].toLowerCase()==='sales')sales+=amount;
+if(c[2].toLowerCase()==='purchase')purchase+=amount;
+return `<tr>${[0,1,2,3,4,5,6,7].map(i=>`<td>${c[i]}</td>`).join('')}</tr>`;
+}).join('');
+document.getElementById('sales').textContent='৳'+sales.toLocaleString();
+document.getElementById('purchase').textContent='৳'+purchase.toLocaleString();
+document.getElementById('count').textContent=data.length;
+document.getElementById('balance').textContent='৳'+(sales-purchase).toLocaleString();
+document.getElementById('status').textContent='CSV loaded successfully';
+}catch(e){
+document.getElementById('status').textContent='CSV পাওয়া যায়নি। GitHub Pages চালু করুন।';
+}
+}
+loadData();
+</script>
+</body>
+</html>
