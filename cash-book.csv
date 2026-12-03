@@ -1,0 +1,7 @@
+Date,Particulars,Voucher No,Debit (Cash In),Credit (Cash Out),Balance
+2026-12-01,Opening Balance,OB-001,10000,0,10000
+2026-12-02,Sales Cash Received,CR-001,5000,0,15000
+2026-12-03,Office Rent Paid,PV-001,0,3000,12000
+2026-12-04,Purchase Goods,PV-002,0,4000,8000
+2026-12-05,Customer Payment,CR-002,6000,0,14000
+2026-12-06,Electricity Bill,PV-003,0,1000,13000
