@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
@@ -57,6 +56,7 @@ footer{text-align:center;color:#64748b;font-size:12px;padding:24px}
 <button onclick="showTab('register')">লেনদেন তালিকা</button>
 <button onclick="showTab('ledger')">Party Ledger</button>
 <button onclick="showTab('reports')">Reports</button>
+<button onclick="showTab('backup')">Backup / Restore</button>
 </nav>
 
 <section id="home">
@@ -142,15 +142,38 @@ footer{text-align:center;color:#64748b;font-size:12px;padding:24px}
 </div>
 </section>
 
-<div class="notice">গুরুত্বপূর্ণ: এই সংস্করণে নতুন হিসাব আপনার ব্যবহৃত ব্রাউজারের Local Storage-এ থাকে। ব্রাউজারের ডেটা মুছে ফেললে হিসাব হারাতে পারেন। নিয়মিত CSV Export করে ব্যাকআপ রাখুন। অন্য ডিভাইসে স্বয়ংক্রিয়ভাবে হিসাব যাবে না।</div>
+<section id="backup" class="hidden">
+<div class="panel">
+<h2>Backup & Restore</h2>
+<p>আপনার হিসাবের সম্পূর্ণ JSON ব্যাকআপ ফাইল ডাউনলোড করুন। পরে একই ফাইল দিয়ে হিসাব ফিরিয়ে আনতে পারবেন।</p>
+<div class="actions no-print">
+<button onclick="exportJSON()">সম্পূর্ণ Backup ডাউনলোড</button>
+</div>
+<label for="restoreFile">Backup ফাইল নির্বাচন করুন</label>
+<input id="restoreFile" type="file" accept=".json,application/json">
+<div class="actions no-print">
+<button class="secondary" onclick="restoreJSON()">Backup Restore করুন</button>
+</div>
+<p class="muted" id="backupStatus">এই ব্রাউজারে প্রতিটি সংরক্ষণের সময় একটি স্থানীয় নিরাপত্তা কপি রাখা হয়।</p>
+<div class="notice">Restore করলে বর্তমান হিসাবের জায়গায় ব্যাকআপের হিসাব বসবে। আগে বর্তমান হিসাবের Backup ডাউনলোড করে রাখুন।</div>
+</div>
+</section>
+
+<div class="notice">গুরুত্বপূর্ণ: হিসাব এই ব্রাউজারের Local Storage-এ থাকে। প্রতিবার সংরক্ষণে একই ডিভাইসে একটি স্থানীয় নিরাপত্তা কপি তৈরি হয়। ফোন হারালে বা ব্রাউজারের ডেটা মুছে গেলে আলাদা JSON Backup ফাইল প্রয়োজন। অন্য ডিভাইসে হিসাব সিঙ্ক করতে Cloud Database ও নিরাপদ লগইন সেটআপ করতে হবে।</div>
 <footer>Mamun Accounting Dashboard</footer>
 </main>
 <script>
 const KEY='mamun_accounting_v2_transactions';
+const AUTO_BACKUP_KEY='mamun_accounting_v2_auto_backup';
 let transactions=[];
 const money=n=>'৳'+Number(n||0).toLocaleString('en-BD',{maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function save(){localStorage.setItem(KEY,JSON.stringify(transactions));}
+function save(){
+ const data=JSON.stringify(transactions);
+ localStorage.setItem(KEY,data);
+ // Keep a rolling safety copy in this browser on every successful save.
+ localStorage.setItem(AUTO_BACKUP_KEY,JSON.stringify({app:'Mamun Accounting',version:1,savedAt:new Date().toISOString(),transactions}));
+}
 function load(){
  try{transactions=JSON.parse(localStorage.getItem(KEY)||'null')||[];}catch(e){transactions=[];}
  if(!localStorage.getItem(KEY)){
@@ -164,9 +187,10 @@ function load(){
    if(!localStorage.getItem(KEY)&&imported.length){transactions=imported;save();render();}
   }).catch(()=>{});
  }
+ if(localStorage.getItem(KEY)&&!localStorage.getItem(AUTO_BACKUP_KEY))save();
  render();
 }
-function showTab(id){['home','entry','register','ledger','reports'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));if(id==='ledger')renderLedger();if(id==='reports')renderReports();window.scrollTo(0,0);}
+function showTab(id){['home','entry','register','ledger','reports','backup'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));if(id==='ledger')renderLedger();if(id==='reports')renderReports();if(id==='backup')showBackupStatus();window.scrollTo(0,0);}
 function total(type){return transactions.filter(t=>t.type===type).reduce((s,t)=>s+Number(t.amount||0),0);}
 function render(){
  const sales=total('Sales'),purchase=total('Purchase'),income=total('Income'),expense=total('Expense');
@@ -212,6 +236,40 @@ function exportCSV(){
  const csv=[head,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mamun-accounting-backup.csv';a.click();URL.revokeObjectURL(url);
+}
+function exportJSON(){
+ const backup={app:'Mamun Accounting',version:1,exportedAt:new Date().toISOString(),transactions};
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='mamun-accounting-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function showBackupStatus(){
+ const el=document.getElementById('backupStatus');
+ try{
+  const b=JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY)||'null');
+  el.textContent=b?.savedAt?'এই ব্রাউজারের সর্বশেষ স্থানীয় নিরাপত্তা কপি: '+new Date(b.savedAt).toLocaleString():'এখনো স্থানীয় নিরাপত্তা কপি তৈরি হয়নি।';
+ }catch(e){el.textContent='স্থানীয় নিরাপত্তা কপির তথ্য পড়া যাচ্ছে না।';}
+}
+function restoreJSON(){
+ const input=document.getElementById('restoreFile'),file=input.files?.[0];
+ if(!file){alert('আগে একটি JSON Backup ফাইল নির্বাচন করুন।');return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const parsed=JSON.parse(reader.result);
+   const rows=Array.isArray(parsed)?parsed:parsed.transactions;
+   if(!Array.isArray(rows)||!rows.every(t=>t&&typeof t==='object'&&['Sales','Purchase','Income','Expense'].includes(t.type)&&Number.isFinite(Number(t.amount)))){
+    throw new Error('invalid backup');
+   }
+   if(!confirm('বর্তমান হিসাবের জায়গায় Backup ফাইলের '+rows.length+'টি লেনদেন বসবে। আগে বর্তমান হিসাবের Backup নিয়েছেন তো?'))return;
+   transactions=rows.map(t=>({...t,id:String(t.id||Date.now()+Math.random()),amount:Number(t.amount)}));
+   save();render();renderLedger();showBackupStatus();input.value='';
+   alert('Backup Restore সফল হয়েছে।');
+   showTab('home');
+  }catch(e){alert('এই ফাইলটি সঠিক Mamun Accounting Backup নয়।');}
+ };
+ reader.readAsText(file);
 }
 document.getElementById('date').value=new Date().toISOString().slice(0,10);
 load();
