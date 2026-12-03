@@ -4,71 +4,217 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123c70">
 <title>Mamun Accounting Dashboard</title>
 <style>
-body{margin:0;background:#f1f5f9;font-family:Arial;color:#172033}
-header{background:#123c70;color:white;padding:25px}
-main{padding:16px;max-width:900px;margin:auto}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{background:white;padding:20px;border-radius:12px}
-h2{margin:10px 0}
-.green{color:green}.red{color:#dc3545}
-table{width:100%;border-collapse:collapse;background:white}
-th,td{padding:10px;border:1px solid #ddd;text-align:left}
+:root{--blue:#123c70;--light:#f1f5f9;--ink:#172033;--green:#15803d;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;background:var(--light);font-family:Arial,"Noto Sans Bengali",sans-serif;color:var(--ink)}
+header{background:var(--blue);color:#fff;padding:20px 16px}
+header h1{font-size:23px;margin:0 0 6px}
+header p{margin:0;opacity:.9}
+main{max-width:1050px;margin:auto;padding:15px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+nav button{white-space:nowrap;background:#dbeafe;color:#123c70}
+button{border:0;border-radius:8px;padding:11px 14px;background:#1769aa;color:white;font-size:14px;cursor:pointer}
+button.secondary{background:#e2e8f0;color:#172033}
+button.danger{background:#dc2626}
+button:active{opacity:.8}
+.panel{background:#fff;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 9px #0f172a0c}
+h2{font-size:19px;margin:4px 0 14px}
+h3{font-size:16px;margin:4px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:#fff;padding:15px;border-radius:12px;box-shadow:0 2px 9px #0f172a0c;min-width:0}
+.card small{color:#64748b}
+.card strong{display:block;font-size:22px;margin-top:8px;overflow-wrap:anywhere}
+.green{color:var(--green)}.red{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 5px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:16px;color:var(--ink)}
+.full{grid-column:1/-1}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .tablebox{overflow-x:auto}
-button{padding:12px;background:#1769aa;color:white;border:0;border-radius:7px}
+table{border-collapse:collapse;width:100%;min-width:650px;background:#fff}
+th,td{padding:10px;border:1px solid #e2e8f0;text-align:left;font-size:14px}
+th{background:#eff6ff}
+.muted{color:#64748b;font-size:13px}
+.notice{background:#fff7ed;border-left:4px solid #f59e0b;padding:12px;border-radius:6px;font-size:13px;line-height:1.5}
+.hidden{display:none!important}
+footer{text-align:center;color:#64748b;font-size:12px;padding:24px}
+@media(min-width:700px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media print{nav,.no-print,form button,.delete-btn{display:none!important}body{background:white}.panel,.card{box-shadow:none;border:1px solid #ddd}main{max-width:none;padding:0}}
 </style>
 </head>
 <body>
 <header>
-<h2>📊 Mamun Accounting</h2>
-<p>Sales & Purchase Dashboard</p>
+<h1>📊 Mamun Accounting</h1>
+<p>Sales, Purchase, Income & Expense Management</p>
 </header>
 <main>
-<h3>Financial Overview</h3>
+<nav class="no-print">
+<button onclick="showTab('home')">Dashboard</button>
+<button onclick="showTab('entry')">নতুন হিসাব</button>
+<button onclick="showTab('register')">লেনদেন তালিকা</button>
+<button onclick="showTab('ledger')">Party Ledger</button>
+<button onclick="showTab('reports')">Reports</button>
+</nav>
+
+<section id="home">
+<h2>Financial Overview</h2>
 <div class="cards">
-<div class="card">Total Sales<h2 id="sales">৳0</h2></div>
-<div class="card">Total Purchase<h2 id="purchase">৳0</h2></div>
-<div class="card">Transactions<h2 id="count">0</h2></div>
-<div class="card">Sales - Purchase<h2 id="balance">৳0</h2></div>
+<div class="card"><small>Total Sales</small><strong id="sales">৳0</strong></div>
+<div class="card"><small>Total Purchase</small><strong id="purchase">৳0</strong></div>
+<div class="card"><small>Total Income</small><strong id="income">৳0</strong></div>
+<div class="card"><small>Total Expense</small><strong id="expense">৳0</strong></div>
+<div class="card"><small>Net Profit / Loss*</small><strong id="profit">৳0</strong></div>
+<div class="card"><small>Transactions</small><strong id="count">0</strong></div>
+<div class="card"><small>Cash / Bank Inflow</small><strong id="inflow">৳0</strong></div>
+<div class="card"><small>Cash / Bank Outflow</small><strong id="outflow">৳0</strong></div>
 </div>
-<h3>Sales & Purchase Register</h3>
-<button onclick="loadData()">Refresh Data</button>
-<p id="status">Loading...</p>
-<div class="tablebox">
-<table>
-<thead><tr>
-<th>Date</th><th>Invoice</th><th>Type</th>
-<th>Party</th><th>Description</th><th>Qty</th><th>Price</th><th>Total</th>
-</tr></thead>
-<tbody id="rows"></tbody>
-</table>
+<div class="panel">
+<h3>দ্রুত কাজ</h3>
+<div class="actions no-print">
+<button onclick="showTab('entry')">＋ নতুন লেনদেন</button>
+<button class="secondary" onclick="showTab('register')">সব লেনদেন দেখুন</button>
 </div>
+<p class="muted">*এই প্রাথমিক লাভ/ক্ষতি = বিক্রয় + অন্যান্য আয় − ক্রয় − ব্যয়। এটি পূর্ণাঙ্গ আর্থিক বিবরণী নয়।</p>
+</div>
+</section>
+
+<section id="entry" class="hidden">
+<div class="panel">
+<h2>নতুন লেনদেন যোগ করুন</h2>
+<form id="entryForm">
+<div class="grid">
+<div><label for="date">তারিখ</label><input id="date" type="date" required></div>
+<div><label for="type">লেনদেনের ধরন</label><select id="type"><option>Sales</option><option>Purchase</option><option>Income</option><option>Expense</option></select></div>
+<div><label for="invoice">Invoice / Voucher No.</label><input id="invoice" placeholder="যেমন INV-004"></div>
+<div><label for="party">গ্রাহক / সরবরাহকারী</label><input id="party" placeholder="নাম লিখুন" required></div>
+<div class="full"><label for="description">বিবরণ</label><input id="description" placeholder="লেনদেনের বিবরণ"></div>
+<div><label for="qty">পরিমাণ (Qty)</label><input id="qty" type="number" min="0" step="any" value="1"></div>
+<div><label for="rate">একক মূল্য (৳)</label><input id="rate" type="number" min="0" step="any" placeholder="0" required></div>
+<div><label for="amount">মোট টাকা (৳)</label><input id="amount" type="number" min="0" step="any" placeholder="0" required></div>
+<div><label for="payment">Payment Method</label><select id="payment"><option>Cash</option><option>Bank</option><option>Credit</option><option>Not specified</option></select></div>
+</div>
+<div class="actions">
+<button type="submit">হিসাব সংরক্ষণ করুন</button>
+<button type="reset" class="secondary">ফর্ম পরিষ্কার</button>
+</div>
+</form>
+<p class="muted">Amount নিজে লিখতে পারবেন। Qty ও Rate দিলে মোট টাকা স্বয়ংক্রিয়ভাবে হিসাব হবে।</p>
+</div>
+</section>
+
+<section id="register" class="hidden">
+<div class="panel">
+<h2>সকল লেনদেন</h2>
+<div class="grid no-print">
+<div><label for="filterType">ধরন অনুযায়ী</label><select id="filterType" onchange="render()"><option value="">সব</option><option>Sales</option><option>Purchase</option><option>Income</option><option>Expense</option></select></div>
+<div><label for="searchParty">নাম / Invoice খুঁজুন</label><input id="searchParty" oninput="render()" placeholder="Search..."></div>
+</div>
+<div class="tablebox"><table><thead><tr><th>তারিখ</th><th>Invoice</th><th>ধরন</th><th>Party</th><th>বিবরণ</th><th>Payment</th><th>টাকা</th><th class="no-print">Action</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="actions no-print">
+<button onclick="exportCSV()">CSV / Excel Export</button>
+<button class="secondary" onclick="window.print()">Print / Save PDF</button>
+</div>
+</div>
+</section>
+
+<section id="ledger" class="hidden">
+<div class="panel">
+<h2>Party Ledger</h2>
+<label for="ledgerParty">গ্রাহক বা সরবরাহকারীর নাম</label>
+<input id="ledgerParty" list="partyOptions" placeholder="নাম লিখুন" oninput="renderLedger()">
+<datalist id="partyOptions"></datalist>
+<div class="tablebox" style="margin-top:12px"><table><thead><tr><th>তারিখ</th><th>Invoice</th><th>ধরন</th><th>বিবরণ</th><th>টাকা</th></tr></thead><tbody id="ledgerRows"></tbody></table></div>
+<strong id="ledgerTotal"></strong>
+</div>
+</section>
+
+<section id="reports" class="hidden">
+<div class="panel">
+<h2>Financial Reports</h2>
+<div id="reportSummary"></div>
+<div class="actions no-print">
+<button onclick="window.print()">Print / Save PDF</button>
+<button onclick="exportCSV()">CSV / Excel Export</button>
+</div>
+</div>
+</section>
+
+<div class="notice">গুরুত্বপূর্ণ: এই সংস্করণে নতুন হিসাব আপনার ব্যবহৃত ব্রাউজারের Local Storage-এ থাকে। ব্রাউজারের ডেটা মুছে ফেললে হিসাব হারাতে পারেন। নিয়মিত CSV Export করে ব্যাকআপ রাখুন। অন্য ডিভাইসে স্বয়ংক্রিয়ভাবে হিসাব যাবে না।</div>
+<footer>Mamun Accounting Dashboard</footer>
 </main>
 <script>
-async function loadData(){
-try{
-let r=await fetch('./sales-purchase-register.csv');
-if(!r.ok)throw Error();
-let lines=(await r.text()).trim().split(/\r?\n/);
-let data=lines.slice(1).map(l=>l.split(','));
-let sales=0,purchase=0;
-document.getElementById('rows').innerHTML=data.map(c=>{
-let amount=Number(c[7]);
-if(c[2].toLowerCase()==='sales')sales+=amount;
-if(c[2].toLowerCase()==='purchase')purchase+=amount;
-return `<tr>${[0,1,2,3,4,5,6,7].map(i=>`<td>${c[i]}</td>`).join('')}</tr>`;
-}).join('');
-document.getElementById('sales').textContent='৳'+sales.toLocaleString();
-document.getElementById('purchase').textContent='৳'+purchase.toLocaleString();
-document.getElementById('count').textContent=data.length;
-document.getElementById('balance').textContent='৳'+(sales-purchase).toLocaleString();
-document.getElementById('status').textContent='CSV loaded successfully';
-}catch(e){
-document.getElementById('status').textContent='CSV পাওয়া যায়নি। GitHub Pages চালু করুন।';
+const KEY='mamun_accounting_v2_transactions';
+let transactions=[];
+const money=n=>'৳'+Number(n||0).toLocaleString('en-BD',{maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(transactions));}
+function load(){
+ try{transactions=JSON.parse(localStorage.getItem(KEY)||'null')||[];}catch(e){transactions=[];}
+ if(!localStorage.getItem(KEY)){
+  // Import the existing repository CSV once, preserving the five sample transactions.
+  fetch('./sales-purchase-register.csv').then(r=>{if(!r.ok)throw Error();return r.text();}).then(t=>{
+   const lines=t.trim().split(/\r?\n/).slice(1);
+   const imported=lines.map(line=>{
+    const c=line.split(',');
+    return {id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),date:c[0],invoice:c[1],type:c[2],party:c[3],description:c[4],qty:Number(c[5]||1),rate:Number(c[6]||0),amount:Number(c[7]||0),payment:'Not specified'};
+   }).filter(x=>x.type&&Number.isFinite(x.amount));
+   if(!localStorage.getItem(KEY)&&imported.length){transactions=imported;save();render();}
+  }).catch(()=>{});
+ }
+ render();
 }
+function showTab(id){['home','entry','register','ledger','reports'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));if(id==='ledger')renderLedger();if(id==='reports')renderReports();window.scrollTo(0,0);}
+function total(type){return transactions.filter(t=>t.type===type).reduce((s,t)=>s+Number(t.amount||0),0);}
+function render(){
+ const sales=total('Sales'),purchase=total('Purchase'),income=total('Income'),expense=total('Expense');
+ document.getElementById('sales').textContent=money(sales);
+ document.getElementById('purchase').textContent=money(purchase);
+ document.getElementById('income').textContent=money(income);
+ document.getElementById('expense').textContent=money(expense);
+ const profit=sales+income-purchase-expense;
+ const p=document.getElementById('profit');p.textContent=money(profit);p.className=profit>=0?'green':'red';
+ document.getElementById('count').textContent=transactions.length;
+ document.getElementById('inflow').textContent=money(transactions.filter(t=>['Sales','Income'].includes(t.type)&&['Cash','Bank'].includes(t.payment)).reduce((s,t)=>s+t.amount,0));
+ document.getElementById('outflow').textContent=money(transactions.filter(t=>['Purchase','Expense'].includes(t.type)&&['Cash','Bank'].includes(t.payment)).reduce((s,t)=>s+t.amount,0));
+ const f=document.getElementById('filterType')?.value||'',q=(document.getElementById('searchParty')?.value||'').toLowerCase();
+ const list=transactions.filter(t=>(!f||t.type===f)&&JSON.stringify(t).toLowerCase().includes(q)).slice().reverse();
+ document.getElementById('rows').innerHTML=list.map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(t.invoice)}</td><td>${esc(t.type)}</td><td>${esc(t.party)}</td><td>${esc(t.description)}</td><td>${esc(t.payment)}</td><td>${money(t.amount)}</td><td class="no-print"><button class="danger delete-btn" onclick="removeTx('${t.id}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="8">কোনো লেনদেন পাওয়া যায়নি</td></tr>';
+ const parties=[...new Set(transactions.map(t=>t.party).filter(Boolean))].sort();
+ document.getElementById('partyOptions').innerHTML=parties.map(x=>`<option value="${esc(x)}">`).join('');
 }
-loadData();
+document.getElementById('qty').addEventListener('input',calc);
+document.getElementById('rate').addEventListener('input',calc);
+function calc(){const q=Number(document.getElementById('qty').value||0),r=Number(document.getElementById('rate').value||0);if(q&&r)document.getElementById('amount').value=(q*r).toFixed(2);}
+document.getElementById('entryForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const amount=Number(document.getElementById('amount').value);
+ if(!(amount>0)){alert('সঠিক টাকার পরিমাণ লিখুন');return;}
+ const tx={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),date:document.getElementById('date').value,type:document.getElementById('type').value,invoice:document.getElementById('invoice').value.trim(),party:document.getElementById('party').value.trim(),description:document.getElementById('description').value.trim(),qty:Number(document.getElementById('qty').value||1),rate:Number(document.getElementById('rate').value||amount),amount,payment:document.getElementById('payment').value};
+ transactions.push(tx);save();e.target.reset();document.getElementById('date').value=new Date().toISOString().slice(0,10);document.getElementById('qty').value=1;render();alert('হিসাব সংরক্ষণ হয়েছে');showTab('register');
+});
+function removeTx(id){if(confirm('এই লেনদেনটি মুছে ফেলবেন?')){transactions=transactions.filter(t=>t.id!==id);save();render();renderLedger();}}
+function renderLedger(){
+ const name=document.getElementById('ledgerParty').value.trim().toLowerCase();
+ const list=transactions.filter(t=>name&&t.party.toLowerCase()===name);
+ document.getElementById('ledgerRows').innerHTML=list.map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(t.invoice)}</td><td>${esc(t.type)}</td><td>${esc(t.description)}</td><td>${money(t.amount)}</td></tr>`).join('')||'<tr><td colspan="5">নাম লিখলে হিসাব দেখা যাবে</td></tr>';
+ document.getElementById('ledgerTotal').textContent=name?`মোট লেনদেন: ${money(list.reduce((s,t)=>s+t.amount,0))}`:'';
+}
+function renderReports(){
+ const s=total('Sales'),p=total('Purchase'),i=total('Income'),e=total('Expense');
+ document.getElementById('reportSummary').innerHTML=`<p>Total Sales: <b>${money(s)}</b></p><p>Total Purchase: <b>${money(p)}</b></p><p>Other Income: <b>${money(i)}</b></p><p>Other Expense: <b>${money(e)}</b></p><hr><h3>Net Profit / Loss: ${money(s+i-p-e)}</h3><p class="muted">এটি প্রাথমিক সারাংশ; Opening balance, stock valuation, depreciation, receivables/payables এবং পূর্ণ double-entry accounting এখনো অন্তর্ভুক্ত নয়।</p>`;
+}
+function exportCSV(){
+ const head=['Date','Invoice','Type','Party','Description','Quantity','Unit Price','Amount','Payment'];
+ const rows=transactions.map(t=>[t.date,t.invoice,t.type,t.party,t.description,t.qty,t.rate,t.amount,t.payment]);
+ const csv=[head,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mamun-accounting-backup.csv';a.click();URL.revokeObjectURL(url);
+}
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+load();
 </script>
 </body>
 </html>
